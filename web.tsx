@@ -14,6 +14,7 @@ import { CommandGroup, CommandItem } from "@earendil-works/pi-roam/v1/web/comman
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { SessionQuota, Shown, type Subscription } from "./contract.ts";
+import { Mark } from "./marks.tsx";
 import { messages } from "./messages.ts";
 import { quotaPlugin } from "./plugin.ts";
 
@@ -29,7 +30,15 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
-const STYLE = { fontSize: "12px", opacity: 0.65, whiteSpace: "nowrap" } as const;
+const STYLE = {
+	display: "inline-flex",
+	alignItems: "center",
+	gap: "0.4em",
+	fontSize: "12px",
+	whiteSpace: "nowrap",
+} as const;
+
+const TEXT = { opacity: 0.65 } as const;
 
 const NAMES: Record<Subscription, string> = { claude: "Claude", codex: "Codex" };
 
@@ -66,26 +75,30 @@ function Figure({ session }: { session: SessionId }) {
 	const name = NAMES[subscription];
 	if (quota.status !== "ok") {
 		return (
-			<span data-quota style={STYLE}>
-				{t(quota.status, name)}
+			<span data-quota style={STYLE} title={name}>
+				<Mark of={subscription} />
+				<span style={TEXT}>{t(quota.status)}</span>
 			</span>
 		);
 	}
 	const { fiveHour, week, at } = quota;
 	const hint = t(
 		"hint",
+		name,
 		resetsAt(fiveHour?.resets ?? ""),
 		resetsAt(week?.resets ?? ""),
 		new Date(at).toLocaleTimeString("en"),
 	);
 	return (
 		<span data-quota style={STYLE} title={hint}>
-			{t(
-				"quota",
-				name,
-				fiveHour === null ? null : Math.round(fiveHour.left),
-				week === null ? null : Math.round(week.left),
-			)}
+			<Mark of={subscription} />
+			<span style={TEXT}>
+				{t(
+					"quota",
+					fiveHour === null ? null : Math.round(fiveHour.left),
+					week === null ? null : Math.round(week.left),
+				)}
+			</span>
 		</span>
 	);
 }

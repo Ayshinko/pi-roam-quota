@@ -2,7 +2,7 @@
 
 Your Claude or Codex subscription quota, 5 hour and weekly, in the row below Pi Roam's session composer.
 
-`Claude · 5h 96% left · Week 43% left`
+`[Claude mark] 5h 96% · W 43%` (percent left)
 
 ## Install
 
