@@ -41,7 +41,8 @@ const STYLE = {
 	whiteSpace: "nowrap",
 } as const;
 
-const TEXT = { opacity: 0.65 } as const;
+/** The text, not the mark before it, sets the baseline the row aligns to. */
+const TEXT = { opacity: 0.65, alignSelf: "baseline" } as const;
 
 const NAMES: Record<Subscription, string> = { claude: "Claude", codex: "Codex" };
 

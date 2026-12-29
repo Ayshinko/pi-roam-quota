@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "ayshinko.quota",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"title": "Quota",
 	"description": "Claude or Codex subscription quota (5h and weekly) below the session composer"
 }

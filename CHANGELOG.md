@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1]
+
+- The text sits on the same line as the rest of the row; it was 2 px too high.
+
 ## [0.3.0]
 
 - Shown only in chats on a Claude or Codex model.
