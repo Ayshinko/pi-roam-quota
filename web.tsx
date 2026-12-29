@@ -37,6 +37,8 @@ const STYLE = {
 	display: "inline-flex",
 	alignItems: "center",
 	gap: "0.4em",
+	// The padding the row's own controls have, so a narrow row keeps the figures apart.
+	paddingInlineStart: "var(--semantic-dimension-space-control-padding-inline-small)",
 	fontSize: "12px",
 	whiteSpace: "nowrap",
 } as const;

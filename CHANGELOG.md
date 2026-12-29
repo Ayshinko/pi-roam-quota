@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.2]
+
+- As much space before the mark as the row's own controls have: a narrow row ran it into the speed.
+
 ## [0.3.1]
 
 - The text sits on the same line as the rest of the row; it was 2 px too high.
