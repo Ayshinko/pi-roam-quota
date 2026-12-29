@@ -1,5 +1,7 @@
 // The quota in the row below the session composer, and the command that chooses whose it is.
 import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	CheckIcon,
 	type Command,
@@ -12,6 +14,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { CommandGroup, CommandItem } from "@earendil-works/pi-roam/v1/web/commands";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
+import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { SessionQuota, Shown, type Subscription } from "./contract.ts";
 import { Mark } from "./marks.tsx";
@@ -44,7 +47,23 @@ const NAMES: Record<Subscription, string> = { claude: "Claude", codex: "Codex" }
 
 function Footer({ where }: ComposerButtonProps) {
 	useCommand(ChooseSubscription, () => ({ page: <ChoicePage /> }));
-	return where.session === undefined ? null : <Figure session={where.session} />;
+	const { session, conversation } = where;
+	return session === undefined || conversation === undefined ? null : (
+		<OnSubscription session={session} conversation={conversation} />
+	);
+}
+
+/** The names Pi Roam gives the providers whose subscriptions have a quota. */
+const PROVIDERS = /^Anthropic\b|Codex/;
+
+/** The figure, only in a chat whose model runs on Claude or Codex: elsewhere it would say nothing about the chat. */
+function OnSubscription({ session, conversation }: { session: SessionId; conversation: ConversationKey }) {
+	const choice = useHeld(ConversationChoice, { session, conversation }, ["model"]);
+	const models = useSessionModels(session, "own");
+	if (choice.kind !== "ready" || models.kind !== "ready") return null;
+	const provider = choice.held.data.model?.provider;
+	const row = models.rows.find((each) => each.provider === provider);
+	return row !== undefined && PROVIDERS.test(row.providerName) ? <Figure session={session} /> : null;
 }
 
 function ChoicePage() {

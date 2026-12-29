@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0]
+
+- Shown only in chats on a Claude or Codex model.
+- Asks the provider only while a page shows the quota: with many sessions the requests were refused (429, "n/a").
+
 ## [0.2.0]
 
 - Shorter row: the Claude or Codex mark in place of the name, `W` for the week.

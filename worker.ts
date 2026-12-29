@@ -20,11 +20,23 @@ const NONE: Quotas = { claude: { status: "signedOut" }, codex: { status: "signed
 const Latest = quotaPlugin.registry<Quotas, Quotas>("latest", { version: 1 });
 
 export default defineFacet((host) => {
+	// Pages showing the quota now: with none, no provider is asked, or every session would and they'd refuse (429).
+	let pages = 0;
+	let opened = () => {};
 	host.serve(Latest, { compose: (table) => table[0]?.value ?? NONE });
 	host.serve(
 		SessionQuota,
 		(_params, _principal, _admitted, self) => {
 			const latest = self.registry(Latest);
+			self.open(
+				async () => {
+					pages += 1;
+					opened();
+				},
+				() => {
+					pages -= 1;
+				},
+			);
 			return { quotas: () => self.derive([latest], ([value]) => value) };
 		},
 		{ admit: admitBySessionAccess(SessionQuota) },
@@ -34,6 +46,7 @@ export default defineFacet((host) => {
 		object.contribute(Latest, latest);
 		const held: Partial<Record<Subscription, InterfaceHeld<typeof ModelProvider>>> = {};
 		let shown: Quotas = NONE;
+		const asked: Partial<Record<Subscription, number>> = {};
 
 		const show = (subscription: Subscription, quota: Quota) => {
 			shown = { ...shown, [subscription]: quota };
@@ -43,7 +56,9 @@ export default defineFacet((host) => {
 		const refresh = async (subscription: Subscription) => {
 			const provider = held[subscription];
 			const authorize = provider?.ref.authorize;
-			if (authorize === undefined) return;
+			if (authorize === undefined || pages === 0) return;
+			if (Date.now() - (asked[subscription] ?? 0) < EVERY) return;
+			asked[subscription] = Date.now();
 			try {
 				const { auth } = await authorize({}, BACKGROUND_CONTEXT);
 				if (auth.apiKey === undefined) throw new Error("the sign-in gave no access token");
@@ -69,13 +84,17 @@ export default defineFacet((host) => {
 				const changed = found?.thing !== held[subscription]?.thing;
 				held[subscription] = found;
 				if (!changed) continue;
+				delete asked[subscription];
 				show(subscription, { status: found === undefined ? "signedOut" : "unavailable" });
 				if (found !== undefined) void refresh(subscription);
 			}
 			return {};
 		});
+		const refreshAll = () => void Promise.all(SUBSCRIPTIONS.map(refresh));
+		opened = refreshAll;
+		// Looks more often than it asks: `refresh` keeps the pace.
 		object.open(
-			async () => setInterval(() => void Promise.all(SUBSCRIPTIONS.map(refresh)), EVERY),
+			async () => setInterval(refreshAll, 30_000),
 			(timer) => clearInterval(timer),
 		);
 	});
